@@ -20,6 +20,15 @@ svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:2.5;stroke
 h2{margin:20px 0 4px;font-size:1.55rem;line-height:1.15}
 a p{margin:0}
 @media(prefers-reduced-motion:reduce){a{transition:none}}
+.card{position:relative;display:flex}.card a{flex:1}
+.del{position:absolute;top:14px;right:14px}
+input,button{font:inherit;padding:10px 14px;border-radius:10px;border:0;background:#fff;color:#0b1b38}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+form{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+form input{flex:1;min-width:200px}
+[hidden]{display:none!important}
+#msg{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -29,21 +38,79 @@ a p{margin:0}
 <p>Labs, records and academics in one place.</p>
 </header>
 <nav id="grid"></nav>
+<form id="lock"><input id="pass" type="password" placeholder="Owner passkey" aria-label="Owner passkey" required><button>Unlock editing</button></form>
+<div id="editor" hidden>
+<form id="add"><input id="name" placeholder="Name" aria-label="Name" required><input id="url" type="url" placeholder="https://..." aria-label="Web address" required><button>Add link</button></form>
+<form id="pub"><input id="token" type="password" placeholder="GitHub token (needed only to publish)" aria-label="GitHub token" autocomplete="off" required><button>Publish for everyone</button></form>
+</div>
+<p id="msg" role="status"></p>
+
 </main>
 <script>
 const base = "https://sukumaranshravan.github.io/";
 // [folder, title, description, colour, icon path]. Add a line to add a site.
-const sites = [
+const sites = /*START*/[
 ["student_activity_points","Student Activity Points","Activity point records","#ffd166","M32 6l8 16 18 3-13 12 3 19-16-9-16 9 3-19L6 25l18-3z"],
 ["academic_info","Academic Info","Academic details and information","#8ee3c8","M4 22L32 10l28 12-28 12zM16 28v16c8 8 24 8 32 0V28M60 22v18"],
 ["lecturers_workdone","Lecturers’ Work Done","Teaching work records","#ffa69e","M16 10h32v48H16zM24 6h16v8H24zM23 28l4 4 7-8M23 45l4 4 7-8M39 30h4M39 47h4"],
 ["gpcncivillab","GPC Civil Lab","Civil engineering laboratory","#a9d6ff","M6 58h52M12 58V24L32 8l20 16v34M26 58V42h12v16M22 30h4M38 30h4"],
 ["te_lab","TE Lab","Laboratory page","#d5c2ff","M22 6L8 58M42 6l14 52M32 10v8M32 28v9M32 47v9"],
 ["geotech_lab","Geotech Lab","Soil and geotechnical work","#f6c58f","M6 18h52M6 32c13-8 24 8 52 0M6 46c18-6 30 6 52 0M16 24h1M44 40h1M26 55h1M50 55h1"]
-];
-document.getElementById("grid").innerHTML = sites.map(([f,t,d,c,i]) =>
-`<a href="${base}${f}/" target="_blank" rel="noopener" style="--c:${c}">
-<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${i}"/></svg><h2>${t}</h2><p>${d}</p></a>`).join("");
+]/*END*/;
+// SHA-256 of your passkey. Leave empty, type a passkey on the page, and it shows the value to paste here.
+const HASH = "";
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+const esc = x => String(x).replace(/[&<>"']/g, m => "&#" + m.charCodeAt(0) + ";");
+let list = [...sites], open = false;
+function render() {
+  $("grid").innerHTML = list.map(([f,t,d="",c="#a9d6ff",i="M8 14h48v36H8zM8 24h48"], n) =>
+    `<div class="card"><a href="${esc(f.startsWith("http") ? f : base + f + "/")}" target="_blank" rel="noopener" style="--c:${esc(c)}">
+<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${esc(i)}"/></svg><h2>${esc(t)}</h2><p>${esc(d)}</p></a>${open ? `<button class="del" type="button" data-n="${n}">Remove</button>` : ""}</div>`).join("");
+}
+$("lock").onsubmit = async e => {
+  e.preventDefault();
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode($("pass").value));
+  const hex = [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
+  if (!HASH) return say('Paste this into index.html: const HASH = "' + hex + '";');
+  if (hex !== HASH) return say("Wrong passkey.");
+  open = true; $("editor").hidden = false; $("lock").hidden = true; say(""); render();
+};
+$("grid").onclick = e => {
+  const n = e.target.dataset.n;
+  if (!open || n === undefined || !confirm("Remove " + list[n][1] + "?")) return;
+  list.splice(n, 1); render(); say("Removed. Press Publish to save.");
+};
+$("add").onsubmit = e => {
+  e.preventDefault();
+  const u = new URL($("url").value.trim());
+  if (!/^https?:$/.test(u.protocol)) return say("Use an http or https address.");
+  if (/setup=|token|github_pat|ghp_/i.test(u.hash + u.search)) { u.hash = ""; u.search = ""; }
+  list.push([u.href, $("name").value.trim(), u.hostname]);
+  e.target.reset(); render(); say("Added. Press Publish to save.");
+};
+$("pub").onsubmit = async e => {
+  e.preventDefault();
+  const owner = location.hostname.split(".")[0];
+  const repo = location.pathname.split("/").filter(p => p && p !== "index.html")[0] || location.hostname;
+  const api = `https://api.github.com/repos/${owner}/${repo}/contents/index.html`;
+  const headers = { Authorization: "Bearer " + $("token").value.trim() };
+  say("Publishing…");
+  try {
+    const got = await fetch(api, { headers, cache: "no-store" });
+    if (!got.ok) throw new Error(got.status);
+    const file = await got.json();
+    const old = new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, "")), c => c.charCodeAt(0)));
+    const block = "/*START*/" + JSON.stringify(list, null, 1).replace(/</g, "\\u003c") + "/*END*/";
+    const text = old.replace(/\/\*START\*\/[\s\S]*?\/\*END\*\//, () => block);
+    let bin = ""; new TextEncoder().encode(text).forEach(b => bin += String.fromCharCode(b));
+    const put = await fetch(api, { method: "PUT", headers, body: JSON.stringify({ message: "Update links", content: btoa(bin), sha: file.sha }) });
+    if (!put.ok) throw new Error(put.status);
+    $("token").value = "";
+    say("Published. The website updates in a few minutes.");
+  } catch (x) { say("Couldn’t publish (" + x.message + "). Check the token and try again."); }
+};
+render();
 </script>
 </body>
 </html>
