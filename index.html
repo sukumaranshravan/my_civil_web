@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civil Engineering Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#fff;font:16px/1.5 Outfit,system-ui,sans-serif;background-color:#0b2a5b;
+background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px),radial-gradient(circle at 80% 0,#2563c9,transparent 60%);background-size:32px 32px,32px 32px,100% 100%}
+main{max-width:1040px;margin:auto;padding:56px 20px}
+h1{font-size:clamp(2.4rem,7vw,4.6rem);font-weight:800;line-height:1.02;letter-spacing:-.02em;margin:0 0 12px}
+header p{margin:0;color:#bcd3ff;font-size:1.15rem}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;margin-top:44px}
+a{display:flex;flex-direction:column;min-height:220px;padding:24px;border-radius:22px;background:var(--c);color:#0b1b38;text-decoration:none;box-shadow:8px 8px 0 #0004;transition:transform .2s,box-shadow .2s}
+a:hover{transform:translate(-4px,-4px);box-shadow:14px 14px 0 #0005}
+a:focus-visible{outline:4px solid #fff;outline-offset:4px}
+svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto}
+h2{margin:20px 0 4px;font-size:1.55rem;line-height:1.15}
+a p{margin:0}
+@media(prefers-reduced-motion:reduce){a{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Civil Engineering Portal</h1>
+<p>Labs, records and academics in one place.</p>
+</header>
+<nav id="grid"></nav>
+</main>
+<script>
+const base = "https://sukumaranshravan.github.io/";
+// [folder, title, description, colour, icon path]. Add a line to add a site.
+const sites = [
+["student_activity_points","Student Activity Points","Activity point records","#ffd166","M32 6l8 16 18 3-13 12 3 19-16-9-16 9 3-19L6 25l18-3z"],
+["academic_info","Academic Info","Academic details and information","#8ee3c8","M4 22L32 10l28 12-28 12zM16 28v16c8 8 24 8 32 0V28M60 22v18"],
+["lecturers_workdone","Lecturers’ Work Done","Teaching work records","#ffa69e","M16 10h32v48H16zM24 6h16v8H24zM23 28l4 4 7-8M23 45l4 4 7-8M39 30h4M39 47h4"],
+["gpcncivillab","GPC Civil Lab","Civil engineering laboratory","#a9d6ff","M6 58h52M12 58V24L32 8l20 16v34M26 58V42h12v16M22 30h4M38 30h4"],
+["te_lab","TE Lab","Laboratory page","#d5c2ff","M22 6L8 58M42 6l14 52M32 10v8M32 28v9M32 47v9"],
+["geotech_lab","Geotech Lab","Soil and geotechnical work","#f6c58f","M6 18h52M6 32c13-8 24 8 52 0M6 46c18-6 30 6 52 0M16 24h1M44 40h1M26 55h1M50 55h1"]
+];
+document.getElementById("grid").innerHTML = sites.map(([f,t,d,c,i]) =>
+`<a href="${base}${f}/" target="_blank" rel="noopener" style="--c:${c}">
+<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${i}"/></svg><h2>${t}</h2><p>${d}</p></a>`).join("");
+</script>
+</body>
+</html>
